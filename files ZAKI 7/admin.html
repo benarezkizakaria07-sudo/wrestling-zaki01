@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة التحكم — الاتحادية الجزائرية للمصارعة المشتركة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --ring-black:#15110f; --ring-charcoal:#211b18;
+    --mat-red:#b3151c; --mat-red-dark:#7e0f15;
+    --gold:#c79a3c; --gold-bright:#e2bb5e;
+    --bone:#f3ede2; --bone-dim:#cfc6b6; --line:#3a322c;
+    --font-display: 'Oswald', 'Tajawal', sans-serif;
+    --font-body: 'Tajawal', sans-serif;
+    --radius:4px;
+    --shadow-deep: 0 18px 40px -12px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ring-black); color:var(--bone); font-family:var(--font-body); min-height:100vh;
+    background-image: radial-gradient(circle at 15% 8%, rgba(179,21,28,.18), transparent 45%), radial-gradient(circle at 90% 85%, rgba(199,154,60,.10), transparent 50%);
+  }
+  button{font-family:inherit;}
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 24px 80px; }
+
+  header.top{ border-bottom:2px solid var(--gold); }
+  .top-inner{ max-width:1100px; margin:0 auto; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;}
+  .top-inner h1{ font-family:var(--font-display); font-size:1.25rem; text-transform:uppercase; margin:0; }
+  .top-inner .tag{ color:var(--gold-bright); font-size:.78rem; letter-spacing:1px; }
+  .top-inner .en-name{
+    margin:1px 0 0; font-size:.68rem; color:var(--bone-dim); letter-spacing:1.5px;
+    font-weight:500; text-transform:uppercase; direction:ltr; display:block;
+  }
+  .top-left{ display:flex; align-items:center; gap:14px; }
+  .brand-badge{
+    width:48px;height:48px; border-radius:50%; overflow:hidden; background:#0c0a08;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow: var(--shadow-deep); border:2px solid var(--gold-bright); flex-shrink:0;
+  }
+  .brand-badge img{ width:100%;height:100%;object-fit:cover; }
+
+  /* ---------------- Login screen ---------------- */
+  .login-wrap{ max-width:380px; margin:80px auto; }
+  .login-panel{
+    background:linear-gradient(160deg, var(--ring-charcoal), #181310);
+    border:1px solid var(--line); border-radius:8px; padding:32px 28px; box-shadow:var(--shadow-deep);
+  }
+  .login-panel h2{ font-family:var(--font-display); text-align:center; text-transform:uppercase; margin:0 0 6px; }
+  .login-panel .sub{ color:var(--bone-dim); text-align:center; font-size:.85rem; margin:0 0 22px; }
+  .login-panel input{
+    width:100%; background:rgba(0,0,0,.35); border:1px solid var(--line); color:var(--bone);
+    padding:13px 14px; border-radius:4px; font-size:1rem; margin-bottom:14px; font-family:inherit;
+  }
+  .login-panel input:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(199,154,60,.18); }
+  .login-error{ color:#ef5b60; font-size:.82rem; text-align:center; margin-bottom:12px; min-height:16px; font-weight:700;}
+
+  /* ---------------- Buttons ---------------- */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; border:none; cursor:pointer;
+    border-radius:var(--radius); font-weight:700; font-size:.9rem; padding:11px 18px; font-family:var(--font-body); transition:.15s;
+  }
+  .btn-full{width:100%;}
+  .btn-primary{ background:var(--mat-red); color:#fff; box-shadow:0 6px 16px rgba(179,21,28,.4); }
+  .btn-primary:hover{ background:#c91a21; }
+  .btn-gold{ background:var(--gold); color:#1c1410; }
+  .btn-gold:hover{ background:var(--gold-bright); }
+  .btn-ghost{ background:transparent; border:1px solid var(--line); color:var(--bone); }
+  .btn-ghost:hover{ border-color:var(--gold); color:var(--gold-bright); }
+  .btn-danger-outline{ background:transparent; border:1px solid var(--mat-red-dark); color:#e98e90; }
+  .btn-danger-outline:hover{ background:rgba(179,21,28,.15); }
+  .btn-sm{ padding:7px 13px; font-size:.78rem; }
+  .btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* ---------------- Layout ---------------- */
+  .section-head{
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:14px;
+    margin:30px 0 18px; border-bottom:1px solid var(--line); padding-bottom:12px;
+  }
+  .section-head h3{ font-family:var(--font-display); font-size:1.25rem; text-transform:uppercase; margin:0; }
+  .section-head .desc{ color:var(--bone-dim); font-size:.84rem; margin:4px 0 0; }
+  .section-head h3 .tag{ color:var(--mat-red); }
+
+  /* ---------------- Stats row ---------------- */
+  .stats-row{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px;
+    margin:26px 0 24px;
+  }
+  .stat-box{
+    background:linear-gradient(160deg, var(--ring-charcoal), rgba(0,0,0,.4));
+    border:1px solid var(--line); border-radius:6px; padding:18px 14px; text-align:center; position:relative; overflow:hidden;
+  }
+  .stat-box::after{ content:""; position:absolute; inset:0 0 auto 0; height:3px; background:var(--gold); }
+  .stat-num{ font-family:var(--font-display); font-size:1.9rem; color:var(--gold-bright); display:block; line-height:1; }
+  .stat-label{ font-size:.78rem; color:var(--bone-dim); margin-top:6px; display:block; }
+
+  /* ---------------- Tournament card ---------------- */
+  .tournament-card{
+    background:linear-gradient(160deg, rgba(199,154,60,.1), var(--ring-charcoal));
+    border:1px solid var(--gold); border-radius:8px; padding:20px 22px; margin-bottom:24px;
+  }
+  .tournament-card-head h4{
+    font-family:var(--font-display); font-size:1.05rem; margin:0 0 4px; color:var(--gold-bright);
+    text-transform:uppercase;
+  }
+  .tournament-card-head .desc{ color:var(--bone-dim); font-size:.82rem; margin:0 0 16px; }
+  .tournament-card-fields{
+    display:grid; grid-template-columns:1.2fr 1fr 1.2fr 1fr; gap:12px; margin-bottom:16px;
+  }
+  .tournament-card-actions{ display:flex; gap:10px; justify-content:flex-end; }
+
+  /* ---------------- Admin tabs ---------------- */
+  .admin-tabs{
+    display:flex; gap:6px; background:rgba(0,0,0,.3); padding:5px; border-radius:30px;
+    border:1px solid var(--line); width:fit-content; margin-bottom:6px;
+  }
+  .admin-tab{
+    border:none; background:transparent; color:var(--bone-dim); padding:9px 22px; border-radius:24px;
+    font-size:.88rem; font-weight:700; cursor:pointer; transition:.18s; font-family:var(--font-body);
+  }
+  .admin-tab.active{ background:var(--mat-red); color:#fff; box-shadow:0 4px 14px rgba(179,21,28,.5); }
+  .admin-tab:not(.active):hover{ color:var(--bone); background:rgba(255,255,255,.06); }
+  .tab-badge{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:18px; height:18px; padding:0 5px; margin-right:6px;
+    background:var(--gold-bright); color:#1c1410; border-radius:10px;
+    font-size:.7rem; font-weight:800;
+  }
+
+  /* ---------------- Request cards ---------------- */
+  .request-list{ display:flex; flex-direction:column; gap:10px; }
+  .request-card{
+    display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+    background:linear-gradient(160deg, var(--ring-charcoal), #181310);
+    border:1px solid var(--line); border-radius:6px; padding:16px 18px;
+  }
+  .request-card.is-done{ opacity:.55; }
+  .request-card .info{ display:flex; flex-direction:column; gap:3px; }
+  .request-card .info .names{ font-weight:700; font-size:.95rem; }
+  .request-card .info .names .sep{ color:var(--bone-dim); margin:0 6px; }
+  .request-card .info .meta{ font-size:.78rem; color:var(--bone-dim); }
+  .request-card .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .status-pill{
+    font-size:.72rem; font-weight:700; padding:3px 10px; border-radius:20px;
+    border:1px solid var(--line);
+  }
+  .status-pill.pending{ color:var(--gold-bright); border-color:var(--gold); }
+  .status-pill.done{ color:#8fc99a; border-color:#3f7a4e; }
+  .code-pill{
+    font-family:var(--font-display); font-size:.74rem; font-weight:700; letter-spacing:.5px;
+    color:var(--bone); background:rgba(255,255,255,.08); border:1px solid var(--line);
+    border-radius:4px; padding:2px 8px;
+  }
+
+  /* ---------------- Roster table (all wrestlers) ---------------- */
+  .sheet-wrap{ background:var(--ring-charcoal); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  table.roster{ width:100%; border-collapse:collapse; font-size:.88rem; }
+  table.roster thead th{
+    background:#0f0c0a; color:var(--gold-bright); text-transform:uppercase;
+    font-size:.7rem; letter-spacing:.6px; font-weight:700; padding:12px 12px;
+    text-align:right; border-bottom:2px solid var(--gold);
+  }
+  table.roster td{ padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  table.roster tbody tr:hover{ background:rgba(255,255,255,.03); }
+  table.roster tbody tr:last-child td{ border-bottom:none; }
+  .col-weight{ font-family:var(--font-display); font-weight:600; color:var(--gold-bright); }
+  .col-regnum{ font-family:var(--font-display); font-weight:700; color:var(--bone-dim); }
+  .age-badge{
+    background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:20px;
+    padding:3px 10px; font-size:.74rem; color:var(--bone-dim); display:inline-block;
+  }
+  .empty-state{ text-align:center; padding:50px 16px; color:var(--bone-dim); grid-column:1/-1; }
+  .empty-state h4{ color:var(--bone); font-family:var(--font-display); text-transform:uppercase; margin:0 0 6px; }
+
+  select#filterWrestlersByState, select#filterWrestlersByTeam{
+    background:rgba(0,0,0,.3); border:1px solid var(--line); color:var(--bone);
+    padding:10px 14px; border-radius:30px; font-size:.83rem; font-family:inherit;
+  }
+
+  .toolbar{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .toolbar .spacer{ flex:1; }
+  .search-box input{
+    background:rgba(0,0,0,.3); border:1px solid var(--line); color:var(--bone);
+    padding:10px 14px; border-radius:30px; font-size:.85rem; font-family:inherit; min-width:220px;
+  }
+  .search-box input:focus{ outline:none; border-color:var(--gold); }
+
+  .state-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:16px; }
+  .state-card{
+    background:linear-gradient(160deg, var(--ring-charcoal), #181310);
+    border:1px solid var(--line); border-radius:6px; padding:18px; transition:.18s;
+  }
+  .state-card:hover{ border-color:var(--gold); }
+  .state-card-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .state-card h4{ font-family:var(--font-display); font-size:1.05rem; margin:0; text-transform:uppercase; }
+  .state-card .meta{ color:var(--bone-dim); font-size:.78rem; }
+  .state-card-actions{ display:flex; gap:6px; }
+
+  .team-row{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    background:rgba(0,0,0,.28); border:1px solid var(--line); border-radius:4px; padding:10px 12px; margin-bottom:8px;
+  }
+  .team-row .name{ font-weight:700; font-size:.9rem; }
+  .team-row .pin{
+    font-family:var(--font-display); color:var(--gold-bright); letter-spacing:2px; font-size:.95rem;
+    background:rgba(199,154,60,.1); border:1px solid var(--line); border-radius:4px; padding:3px 10px;
+  }
+  .team-row .actions{ display:flex; gap:5px; }
+
+  .icon-btn{
+    border:1px solid var(--line); background:transparent; color:var(--bone-dim);
+    width:28px;height:28px; border-radius:4px; display:flex;align-items:center;justify-content:center; cursor:pointer; transition:.15s;
+    flex-shrink:0;
+  }
+  .icon-btn:hover{ border-color:var(--gold); color:var(--gold-bright); }
+  .icon-btn.danger:hover{ border-color:var(--mat-red); color:#ef5b60; }
+  .icon-btn svg{ width:13px;height:13px; }
+
+  .empty-mini{ color:var(--bone-dim); font-size:.82rem; text-align:center; padding:12px 0; border:1px dashed var(--line); border-radius:4px; }
+  .empty-state{ text-align:center; padding:50px 16px; color:var(--bone-dim); grid-column:1/-1; }
+  .empty-state h4{ color:var(--bone); font-family:var(--font-display); text-transform:uppercase; margin:0 0 6px; }
+
+  /* ---------------- Modal ---------------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(8,6,5,.78); backdrop-filter:blur(2px);
+    display:none; align-items:center; justify-content:center; z-index:50; padding:20px;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal{ background:var(--ring-charcoal); border:1px solid var(--gold); border-radius:8px; width:100%; max-width:420px; box-shadow:var(--shadow-deep); }
+  .modal-head{ padding:18px 22px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .modal-head h4{ margin:0; font-family:var(--font-display); text-transform:uppercase; font-size:1.05rem; color:var(--gold-bright); }
+  .modal-head button{ background:none;border:none;color:var(--bone-dim);font-size:1.3rem;cursor:pointer; line-height:1; }
+  .modal-body{ padding:20px 22px; }
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:.8rem; color:var(--bone-dim); margin-bottom:6px; font-weight:700; }
+  .field input, .field select{
+    width:100%; background:rgba(0,0,0,.35); border:1px solid var(--line); color:var(--bone);
+    padding:11px 12px; border-radius:4px; font-size:.95rem; font-family:inherit;
+  }
+  .field input:focus, .field select:focus{ outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(199,154,60,.18); }
+  .modal-foot{ padding:16px 22px 22px; display:flex; gap:10px; justify-content:flex-end; border-top:1px solid var(--line); }
+  .field-hint{ font-size:.74rem; color:var(--bone-dim); margin-top:5px; }
+
+  .pin-display-box{
+    background:rgba(199,154,60,.1); border:1px solid var(--gold); border-radius:6px;
+    padding:16px; text-align:center; margin-bottom:16px;
+  }
+  .pin-display-box .big-pin{ font-family:var(--font-display); font-size:2.2rem; letter-spacing:6px; color:var(--gold-bright); }
+
+  .toast{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ring-charcoal); border:1px solid var(--gold); color:var(--bone);
+    padding:13px 24px; border-radius:30px; font-size:.88rem; font-weight:700;
+    box-shadow:var(--shadow-deep); z-index:80; opacity:0; pointer-events:none; transition:.25s; max-width:90vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  .loading-spin{ width:30px;height:30px;border-radius:50%; border:3px solid var(--line); border-top-color:var(--gold); animation:spin .8s linear infinite; margin:24px auto; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  @media (max-width:600px){
+    .login-wrap{ margin:40px auto; }
+    .state-grid{ grid-template-columns:1fr; }
+    .stats-row{ grid-template-columns:1fr 1fr 1fr; gap:8px; }
+    .stat-box{ padding:12px 6px; }
+    .stat-num{ font-size:1.4rem; }
+    .admin-tabs{ width:100%; justify-content:center; }
+    table.roster{ font-size:.76rem; }
+    table.roster thead th, table.roster td{ padding:8px 6px; }
+    .tournament-card-fields{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div class="login-wrap" id="loginScreen">
+  <div class="login-panel">
+    <h2>لوحة التحكم</h2>
+    <p class="sub">دخول مسؤول الاتحادية فقط</p>
+    <input type="password" id="adminPassword" placeholder="كلمة السر">
+    <div class="login-error" id="loginError"></div>
+    <button class="btn btn-primary btn-full" id="btnLogin">دخول</button>
+  </div>
+</div>
+
+<!-- ================= DASHBOARD ================= -->
+<div id="dashboard" style="display:none;">
+  <header class="top">
+    <div class="top-inner">
+      <div class="top-left">
+        <div class="brand-badge">
+          <img src="data:image/jpeg;base64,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" alt="شعار الاتحادية الجزائرية للمصارعة المشتركة">
+        </div>
+        <div>
+          <h1>لوحة تحكم الاتحادية</h1>
+          <span class="tag">إدارة الولايات، الفرق، وكلمات السر</span>
+          <span class="en-name">The Algerian Wrestling Federation</span>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btnAdminLogout">تسجيل الخروج</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="stats-row" id="statsRow">
+      <div class="stat-box"><span class="stat-num" id="statStatesNum">0</span><span class="stat-label">ولاية</span></div>
+      <div class="stat-box"><span class="stat-num" id="statTeamsNum">0</span><span class="stat-label">فريق</span></div>
+      <div class="stat-box"><span class="stat-num" id="statWrestlersNum">0</span><span class="stat-label">مصارع مسجّل</span></div>
+    </div>
+
+    <div class="tournament-card">
+      <div class="tournament-card-head">
+        <h4>🏆 البطولة القادمة</h4>
+        <p class="desc">هذه المعلومات تظهر مباشرة في الموقع العام لكل الفرق</p>
+      </div>
+      <div class="tournament-card-fields">
+        <div class="field">
+          <label>اسم البطولة</label>
+          <input type="text" id="inputTournamentTitle" placeholder="مثال: البطولة الوطنية للأصاغر">
+        </div>
+        <div class="field">
+          <label>التاريخ المعروض (نص حر)</label>
+          <input type="text" id="inputTournamentDate" placeholder="مثال: 19 جويلية">
+        </div>
+        <div class="field">
+          <label>المكان (اختياري)</label>
+          <input type="text" id="inputTournamentLocation" placeholder="مثال: قاعة 5 جويلية، الجزائر العاصمة">
+        </div>
+        <div class="field">
+          <label>تاريخ البطولة الدقيق</label>
+          <input type="date" id="inputTournamentDateValue">
+          <div class="field-hint">يُستخدم فقط لحساب موعد الإغلاق وتنبيه الفرق تلقائيًا</div>
+        </div>
+      </div>
+      <div class="tournament-card-actions">
+        <button class="btn btn-ghost btn-sm" id="btnClearTournament">إخفاء من الموقع</button>
+        <button class="btn btn-gold" id="btnSaveTournament">حفظ ونشر</button>
+      </div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-tab="states">الولايات والفرق</button>
+      <button class="admin-tab" data-tab="wrestlers">كل المصارعين</button>
+      <button class="admin-tab" data-tab="requests">طلبات الإضافة <span class="tab-badge" id="requestsBadge" style="display:none;">0</span></button>
+    </div>
+
+    <!-- TAB: states & teams -->
+    <div id="tab-states">
+      <div class="section-head">
+        <div>
+          <h3>الولايات <span class="tag">والفرق</span></h3>
+          <p class="desc">أضف الولايات والفرق، وأنشئ أو غيّر كلمة سر كل فريق من هنا</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-gold" id="btnAddState">+ إضافة ولاية</button>
+        <button class="btn btn-ghost" id="btnAddTeamGlobal">+ إضافة فريق</button>
+        <div class="spacer"></div>
+        <div class="search-box">
+          <input type="text" id="searchStateTeam" placeholder="بحث عن ولاية أو فريق...">
+        </div>
+      </div>
+
+      <div class="state-grid" id="stateGrid">
+        <div class="loading-spin"></div>
+      </div>
+    </div>
+
+    <!-- TAB: all wrestlers -->
+    <div id="tab-wrestlers" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h3>كل <span class="tag">المصارعين</span></h3>
+          <p class="desc">قائمة شاملة بجميع المصارعين المسجّلين من كل الولايات والفرق</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn btn-gold" id="btnDownloadAllWrestlers">⬇ تحميل القائمة الكاملة</button>
+        <div class="spacer"></div>
+        <select id="filterWrestlersByState">
+          <option value="">كل الولايات</option>
+        </select>
+        <select id="filterWrestlersByTeam">
+          <option value="">كل الفرق</option>
+        </select>
+        <div class="search-box">
+          <input type="text" id="searchAllWrestlersAdmin" placeholder="بحث بالاسم...">
+        </div>
+      </div>
+
+      <div class="sheet-wrap">
+        <table class="roster" id="allWrestlersTable">
+          <thead>
+            <tr>
+              <th>الرقم</th>
+              <th>الاسم</th>
+              <th>اللقب</th>
+              <th>Prénom</th>
+              <th>Nom</th>
+              <th>الوزن (كغ)</th>
+              <th>تاريخ الميلاد</th>
+              <th>العمر</th>
+              <th>الفريق</th>
+              <th>الولاية</th>
+            </tr>
+          </thead>
+          <tbody id="allWrestlersBody"></tbody>
+        </table>
+        <div class="empty-state" id="allWrestlersEmpty" style="display:none;">
+          <h4>لا يوجد مصارعون مسجّلون بعد</h4>
+          <p>سيظهرون هنا فور إضافتهم من قبل الفرق.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: requests -->
+    <div id="tab-requests" style="display:none;">
+      <div class="section-head">
+        <div>
+          <h3>طلبات <span class="tag">الإضافة</span></h3>
+          <p class="desc">طلبات الفرق التي لم تجد ولايتها أو فريقها في القائمة العامة</p>
+        </div>
+      </div>
+
+      <div class="request-list" id="requestList">
+        <div class="loading-spin"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal: Add/Edit State -->
+<div class="modal-backdrop" id="modalState">
+  <div class="modal">
+    <div class="modal-head"><h4 id="modalStateTitle">إضافة ولاية</h4><button data-close="modalState">×</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>اسم الولاية</label>
+        <input type="text" id="inputStateName" placeholder="مثال: ولاية الجزائر">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="modalState">إلغاء</button>
+      <button class="btn btn-primary" id="btnSaveState">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Team -->
+<div class="modal-backdrop" id="modalTeam">
+  <div class="modal">
+    <div class="modal-head"><h4 id="modalTeamTitle">إضافة فريق</h4><button data-close="modalTeam">×</button></div>
+    <div class="modal-body">
+      <div class="field">
+        <label>الولاية</label>
+        <select id="inputTeamState"></select>
+      </div>
+      <div class="field">
+        <label>اسم الفريق</label>
+        <input type="text" id="inputTeamName" placeholder="مثال: نادي الصقور للمصارعة">
+      </div>
+      <div class="field" id="fieldTeamPin" style="display:none;">
+        <label>الرمز السري (4 أرقام)</label>
+        <input type="text" id="inputTeamPin" maxlength="4" inputmode="numeric" placeholder="مثال: 4821">
+        <div class="field-hint">سيُطلب هذا الرمز من الفريق لتسجيل الدخول</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close="modalTeam">إلغاء</button>
+      <button class="btn btn-primary" id="btnSaveTeam">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Show/Change PIN -->
+<div class="modal-backdrop" id="modalPin">
+  <div class="modal">
+    <div class="modal-head"><h4 id="modalPinTitle">كلمة سر الفريق</h4><button data-close="modalPin">×</button></div>
+    <div class="modal-body">
+      <div class="pin-display-box">
+        <div class="big-pin" id="pinDisplayValue">0000</div>
+      </div>
+      <div class="field">
+        <label>تعيين رمز جديد (4 أرقام)</label>
+        <input type="text" id="inputNewPin" maxlength="4" inputmode="numeric" placeholder="مثال: 7390">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-gold" id="btnGenerateRandomPin">توليد رمز عشوائي</button>
+      <button class="btn btn-primary" id="btnSavePin">حفظ الرمز الجديد</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   SUPABASE CONFIG
+   ========================================================================= */
+const SUPABASE_URL = "https://lepwczedbiyezxmgiizq.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_LDpsXIf748BBBc7kSGuMZw_9fvsVYyL";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const ADMIN_PASSWORD = "Zaki@2004@dz";
+const SESSION_KEY = "fedAdminSession";
+
+/* =========================================================================
+   AUTH (front-end gate only — see security note in chat)
+   ========================================================================= */
+function isLoggedIn(){
+  return sessionStorage.getItem(SESSION_KEY) === "true";
+}
+function setLoggedIn(){
+  sessionStorage.setItem(SESSION_KEY, "true");
+}
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+function checkAuth(){
+  if(isLoggedIn()){
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('dashboard').style.display = '';
+    loadAll();
+    loadTournamentInfoAdmin();
+  }else{
+    document.getElementById('loginScreen').style.display = '';
+    document.getElementById('dashboard').style.display = 'none';
+  }
+}
+
+document.getElementById('btnLogin').addEventListener('click', attemptLogin);
+document.getElementById('adminPassword').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') attemptLogin();
+});
+
+function attemptLogin(){
+  const val = document.getElementById('adminPassword').value;
+  const errBox = document.getElementById('loginError');
+  if(val === ADMIN_PASSWORD){
+    setLoggedIn();
+    errBox.textContent = '';
+    checkAuth();
+  }else{
+    errBox.textContent = 'كلمة السر غير صحيحة';
+  }
+}
+
+document.getElementById('btnAdminLogout').addEventListener('click', logout);
+
+/* =========================================================================
+   Toast
+   ========================================================================= */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function genRandomPin(){
+  return String(Math.floor(1000 + Math.random()*9000));
+}
+
+/* =========================================================================
+   DATA
+   ========================================================================= */
+let STATES = [];
+let TEAMS = [];
+let WRESTLERS = [];
+let REQUESTS = [];
+let editingStateId = null;
+let editingTeamId = null;
+let pinModalTeamId = null;
+
+async function loadAll(){
+  const grid = document.getElementById('stateGrid');
+  grid.innerHTML = '<div class="loading-spin"></div>';
+
+  const [statesRes, teamsRes, wrestlersRes, requestsRes] = await Promise.all([
+    sb.from('states').select('*').order('name'),
+    sb.from('teams').select('*').order('name'),
+    sb.from('wrestlers').select('*'),
+    sb.from('requests').select('*').order('created_at', { ascending: false })
+  ]);
+
+  if(statesRes.error || teamsRes.error){
+    grid.innerHTML = `<div class="empty-state"><h4>تعذّر تحميل البيانات</h4><p>تحقق من الاتصال وحاول مجددًا.</p></div>`;
+    return;
+  }
+
+  STATES = statesRes.data || [];
+  TEAMS = teamsRes.data || [];
+  WRESTLERS = wrestlersRes.data || [];
+  REQUESTS = requestsRes.data || [];
+
+  updateStats();
+  renderGrid();
+  updateRequestsBadge();
+  if(document.getElementById('tab-wrestlers').style.display !== 'none'){
+    populateWrestlerFilters();
+    renderAllWrestlersAdmin();
+  }
+  if(document.getElementById('tab-requests').style.display !== 'none'){
+    renderRequests();
+  }
+}
+
+/* =========================================================================
+   Tournament info (editable banner shown on the public site)
+   ========================================================================= */
+async function loadTournamentInfoAdmin(){
+  const { data, error } = await sb.from('tournament_info').select('*').eq('id', 1).single();
+  if(error || !data) return;
+
+  document.getElementById('inputTournamentTitle').value = data.title || '';
+  document.getElementById('inputTournamentDate').value = data.event_date || '';
+  document.getElementById('inputTournamentLocation').value = data.location || '';
+  document.getElementById('inputTournamentDateValue').value = data.event_date_value || '';
+}
+
+document.getElementById('btnSaveTournament').addEventListener('click', async ()=>{
+  const title = document.getElementById('inputTournamentTitle').value.trim();
+  const date = document.getElementById('inputTournamentDate').value.trim();
+  const location = document.getElementById('inputTournamentLocation').value.trim();
+  const dateValue = document.getElementById('inputTournamentDateValue').value.trim();
+
+  if(!title){ showToast('أدخل اسم البطولة'); return; }
+
+  const btn = document.getElementById('btnSaveTournament');
+  btn.disabled = true;
+
+  const { error } = await sb.from('tournament_info').update({
+    title,
+    event_date: date || null,
+    location: location || null,
+    event_date_value: dateValue || null,
+    is_active: true
+  }).eq('id', 1);
+
+  btn.disabled = false;
+
+  if(error){ showToast('تعذّر الحفظ، حاول مجددًا'); return; }
+  showToast('تم نشر معلومات البطولة في الموقع');
+});
+
+document.getElementById('btnClearTournament').addEventListener('click', async ()=>{
+  if(!confirm('إخفاء بطاقة البطولة من الموقع العام؟')) return;
+
+  const { error } = await sb.from('tournament_info').update({ is_active: false }).eq('id', 1);
+  if(error){ showToast('تعذّر التحديث'); return; }
+
+  document.getElementById('inputTournamentTitle').value = '';
+  document.getElementById('inputTournamentDate').value = '';
+  document.getElementById('inputTournamentLocation').value = '';
+  document.getElementById('inputTournamentDateValue').value = '';
+  showToast('تم إخفاء البطاقة من الموقع');
+});
+
+function updateRequestsBadge(){
+  const pendingCount = REQUESTS.filter(r=>r.status==='pending').length;
+  const badge = document.getElementById('requestsBadge');
+  if(pendingCount > 0){
+    badge.textContent = pendingCount;
+    badge.style.display = '';
+  }else{
+    badge.style.display = 'none';
+  }
+}
+
+function updateStats(){
+  document.getElementById('statStatesNum').textContent = STATES.length;
+  document.getElementById('statTeamsNum').textContent = TEAMS.length;
+  document.getElementById('statWrestlersNum').textContent = WRESTLERS.length;
+}
+
+function renderGrid(){
+  const grid = document.getElementById('stateGrid');
+  const query = (document.getElementById('searchStateTeam').value || '').trim().toLowerCase();
+  grid.innerHTML = '';
+
+  if(STATES.length === 0){
+    grid.innerHTML = `<div class="empty-state">
+      <h4>لا توجد ولايات مسجّلة</h4>
+      <p>ابدأ بإضافة أول ولاية لتنظيم الفرق التابعة لها.</p>
+    </div>`;
+    return;
+  }
+
+  let anyVisible = false;
+
+  STATES.forEach(state=>{
+    let teams = TEAMS.filter(t=>t.state_id === state.id);
+    const stateMatches = state.name.toLowerCase().includes(query);
+    const matchingTeams = teams.filter(t=>t.name.toLowerCase().includes(query));
+    if(query && !stateMatches && matchingTeams.length===0) return;
+    const visibleTeams = (query && !stateMatches) ? matchingTeams : teams;
+
+    anyVisible = true;
+    const card = document.createElement('div');
+    card.className = 'state-card';
+
+    let teamsHtml = '';
+    if(visibleTeams.length === 0){
+      teamsHtml = `<div class="empty-mini">لا فرق في هذه الولاية بعد</div>`;
+    }else{
+      teamsHtml = visibleTeams.map(team => `
+        <div class="team-row">
+          <span class="name">${escapeHtml(team.name)}</span>
+          <span class="pin" data-show-pin="${team.id}" title="عرض/تغيير الرمز" style="cursor:pointer;">${team.pin_code}</span>
+          <div class="actions">
+            <button class="icon-btn" data-edit-team="${team.id}" title="تعديل الفريق">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+            <button class="icon-btn danger" data-del-team="${team.id}" title="حذف الفريق">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    card.innerHTML = `
+      <div class="state-card-head">
+        <div>
+          <h4>${escapeHtml(state.name)}</h4>
+          <span class="meta">${teams.length} فريق</span>
+        </div>
+        <div class="state-card-actions">
+          <button class="icon-btn" data-edit-state="${state.id}" title="تعديل الولاية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <button class="icon-btn danger" data-del-state="${state.id}" title="حذف الولاية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+          </button>
+        </div>
+      </div>
+      ${teamsHtml}
+    `;
+    grid.appendChild(card);
+  });
+
+  if(!anyVisible){
+    grid.innerHTML = `<div class="empty-state"><h4>لا نتائج مطابقة</h4></div>`;
+  }
+
+  attachGridEvents();
+}
+
+function attachGridEvents(){
+  document.querySelectorAll('[data-edit-state]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openEditState(btn.dataset.editState));
+  });
+  document.querySelectorAll('[data-del-state]').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteState(btn.dataset.delState));
+  });
+  document.querySelectorAll('[data-edit-team]').forEach(btn=>{
+    btn.addEventListener('click', ()=> openEditTeam(btn.dataset.editTeam));
+  });
+  document.querySelectorAll('[data-del-team]').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteTeam(btn.dataset.delTeam));
+  });
+  document.querySelectorAll('[data-show-pin]').forEach(el=>{
+    el.addEventListener('click', ()=> openPinModal(el.dataset.showPin));
+  });
+}
+
+document.getElementById('searchStateTeam').addEventListener('input', renderGrid);
+
+/* =========================================================================
+   States CRUD
+   ========================================================================= */
+document.getElementById('btnAddState').addEventListener('click', ()=>{
+  editingStateId = null;
+  document.getElementById('modalStateTitle').textContent = 'إضافة ولاية';
+  document.getElementById('inputStateName').value = '';
+  openModal('modalState');
+});
+
+function openEditState(id){
+  const state = STATES.find(s=>s.id===id);
+  if(!state) return;
+  editingStateId = id;
+  document.getElementById('modalStateTitle').textContent = 'تعديل الولاية';
+  document.getElementById('inputStateName').value = state.name;
+  openModal('modalState');
+}
+
+document.getElementById('btnSaveState').addEventListener('click', async ()=>{
+  const name = document.getElementById('inputStateName').value.trim();
+  if(!name){ showToast('أدخل اسم الولاية'); return; }
+
+  const btn = document.getElementById('btnSaveState');
+  btn.disabled = true;
+
+  let error;
+  if(editingStateId){
+    const res = await sb.from('states').update({ name }).eq('id', editingStateId);
+    error = res.error;
+  }else{
+    const res = await sb.from('states').insert({ name });
+    error = res.error;
+  }
+  btn.disabled = false;
+
+  if(error){ showToast('حدث خطأ، حاول مجددًا'); return; }
+  showToast(editingStateId ? 'تم تعديل الولاية' : 'تمت إضافة الولاية');
+  closeModal('modalState');
+  await loadAll();
+});
+
+async function deleteState(id){
+  const state = STATES.find(s=>s.id===id);
+  if(!state) return;
+  const teamCount = TEAMS.filter(t=>t.state_id===id).length;
+  const msg = teamCount > 0
+    ? `حذف "${state.name}" سيحذف أيضًا ${teamCount} فريق وكل مصارعيهم. هل أنت متأكد؟`
+    : `حذف ولاية "${state.name}"؟`;
+  if(!confirm(msg)) return;
+
+  const { error } = await sb.from('states').delete().eq('id', id);
+  if(error){ showToast('تعذّر الحذف'); return; }
+  showToast('تم حذف الولاية');
+  await loadAll();
+}
+
+/* =========================================================================
+   Teams CRUD
+   ========================================================================= */
+function populateStateSelect(selectEl, selectedId){
+  selectEl.innerHTML = '';
+  if(STATES.length===0){
+    selectEl.innerHTML = `<option value="">أضف ولاية أولاً</option>`;
+    return;
+  }
+  STATES.forEach(s=>{
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.name;
+    if(s.id === selectedId) opt.selected = true;
+    selectEl.appendChild(opt);
+  });
+}
+
+document.getElementById('btnAddTeamGlobal').addEventListener('click', ()=>{
+  if(STATES.length===0){ showToast('أضف ولاية أولاً'); return; }
+  editingTeamId = null;
+  document.getElementById('modalTeamTitle').textContent = 'إضافة فريق';
+  document.getElementById('inputTeamName').value = '';
+  document.getElementById('inputTeamPin').value = genRandomPin();
+  document.getElementById('fieldTeamPin').style.display = '';
+  populateStateSelect(document.getElementById('inputTeamState'), null);
+  openModal('modalTeam');
+});
+
+function openEditTeam(id){
+  const team = TEAMS.find(t=>t.id===id);
+  if(!team) return;
+  editingTeamId = id;
+  document.getElementById('modalTeamTitle').textContent = 'تعديل الفريق';
+  document.getElementById('inputTeamName').value = team.name;
+  document.getElementById('fieldTeamPin').style.display = 'none'; // الرمز يُغيَّر من نافذة خاصة
+  populateStateSelect(document.getElementById('inputTeamState'), team.state_id);
+  openModal('modalTeam');
+}
+
+document.getElementById('btnSaveTeam').addEventListener('click', async ()=>{
+  const stateId = document.getElementById('inputTeamState').value;
+  const name = document.getElementById('inputTeamName').value.trim();
+  if(!stateId){ showToast('اختر الولاية'); return; }
+  if(!name){ showToast('أدخل اسم الفريق'); return; }
+
+  const btn = document.getElementById('btnSaveTeam');
+  btn.disabled = true;
+
+  let error;
+  if(editingTeamId){
+    const res = await sb.from('teams').update({ name, state_id: stateId }).eq('id', editingTeamId);
+    error = res.error;
+  }else{
+    let pin = document.getElementById('inputTeamPin').value.trim();
+    if(!/^\d{4}$/.test(pin)){ pin = genRandomPin(); }
+    const res = await sb.from('teams').insert({ name, state_id: stateId, pin_code: pin });
+    error = res.error;
+  }
+  btn.disabled = false;
+
+  if(error){ showToast('حدث خطأ، حاول مجددًا'); return; }
+  showToast(editingTeamId ? 'تم تعديل الفريق' : 'تمت إضافة الفريق');
+  closeModal('modalTeam');
+  await loadAll();
+});
+
+async function deleteTeam(id){
+  const team = TEAMS.find(t=>t.id===id);
+  if(!team) return;
+  if(!confirm(`حذف فريق "${team.name}"؟ سيُحذف كل مصارعيه أيضًا.`)) return;
+
+  const { error } = await sb.from('teams').delete().eq('id', id);
+  if(error){ showToast('تعذّر الحذف'); return; }
+  showToast('تم حذف الفريق');
+  await loadAll();
+}
+
+/* =========================================================================
+   PIN modal
+   ========================================================================= */
+function openPinModal(teamId){
+  const team = TEAMS.find(t=>t.id===teamId);
+  if(!team) return;
+  pinModalTeamId = teamId;
+  document.getElementById('modalPinTitle').textContent = `كلمة سر فريق ${team.name}`;
+  document.getElementById('pinDisplayValue').textContent = team.pin_code;
+  document.getElementById('inputNewPin').value = '';
+  openModal('modalPin');
+}
+
+document.getElementById('btnGenerateRandomPin').addEventListener('click', ()=>{
+  document.getElementById('inputNewPin').value = genRandomPin();
+});
+
+document.getElementById('btnSavePin').addEventListener('click', async ()=>{
+  const newPin = document.getElementById('inputNewPin').value.trim();
+  if(!/^\d{4}$/.test(newPin)){ showToast('أدخل رمزًا من 4 أرقام فقط'); return; }
+
+  const btn = document.getElementById('btnSavePin');
+  btn.disabled = true;
+
+  const { error } = await sb.from('teams').update({ pin_code: newPin }).eq('id', pinModalTeamId);
+  btn.disabled = false;
+
+  if(error){ showToast('تعذّر تحديث الرمز'); return; }
+  showToast('تم تحديث الرمز السري — أخبر الفريق بالرمز الجديد');
+  closeModal('modalPin');
+  await loadAll();
+});
+
+/* =========================================================================
+   Admin tabs
+   ========================================================================= */
+document.querySelectorAll('.admin-tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.admin-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    document.getElementById('tab-states').style.display = (target==='states') ? '' : 'none';
+    document.getElementById('tab-wrestlers').style.display = (target==='wrestlers') ? '' : 'none';
+    document.getElementById('tab-requests').style.display = (target==='requests') ? '' : 'none';
+    if(target === 'wrestlers'){
+      populateWrestlerFilters();
+      renderAllWrestlersAdmin();
+    }
+    if(target === 'requests'){
+      renderRequests();
+    }
+  });
+});
+
+/* =========================================================================
+   All wrestlers (admin view)
+   ========================================================================= */
+function calcAge(day, month, year){
+  if(!day || !month || !year) return null;
+  const today = new Date();
+  const birth = new Date(year, month - 1, day);
+  let years = today.getFullYear() - birth.getFullYear();
+  let months = today.getMonth() - birth.getMonth();
+  let days = today.getDate() - birth.getDate();
+  if(days < 0){
+    months -= 1;
+    const lastMonth = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+    days += lastMonth;
+  }
+  if(months < 0){ years -= 1; months += 12; }
+  return { years, months, days };
+}
+function formatAge(age){ return age ? `${age.years} سنة، ${age.months} شهر` : "—"; }
+function formatDate(day, month, year){
+  if(!day||!month||!year) return "—";
+  return `${String(day).padStart(2,'0')}/${String(month).padStart(2,'0')}/${year}`;
+}
+
+function populateWrestlerFilters(){
+  const stateSel = document.getElementById('filterWrestlersByState');
+  const teamSel = document.getElementById('filterWrestlersByTeam');
+  const currentStateVal = stateSel.value;
+
+  stateSel.innerHTML = '<option value="">كل الولايات</option>' +
+    STATES.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+  stateSel.value = currentStateVal;
+
+  const stateFilter = stateSel.value;
+  const relevantTeams = stateFilter ? TEAMS.filter(t=>t.state_id===stateFilter) : TEAMS;
+  const currentTeamVal = teamSel.value;
+  teamSel.innerHTML = '<option value="">كل الفرق</option>' +
+    relevantTeams.map(t=>`<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+  if(relevantTeams.some(t=>t.id===currentTeamVal)) teamSel.value = currentTeamVal;
+}
+
+document.getElementById('filterWrestlersByState').addEventListener('change', ()=>{
+  populateWrestlerFilters();
+  renderAllWrestlersAdmin();
+});
+document.getElementById('filterWrestlersByTeam').addEventListener('change', renderAllWrestlersAdmin);
+document.getElementById('searchAllWrestlersAdmin').addEventListener('input', renderAllWrestlersAdmin);
+
+function getEnrichedWrestlers(){
+  return WRESTLERS.map(w=>{
+    const team = TEAMS.find(t=>t.id===w.team_id);
+    const state = team ? STATES.find(s=>s.id===team.state_id) : null;
+    return {
+      ...w,
+      teamName: team ? team.name : '—',
+      stateName: state ? state.name : '—',
+      stateId: team ? team.state_id : null
+    };
+  });
+}
+
+function renderAllWrestlersAdmin(){
+  const tbody = document.getElementById('allWrestlersBody');
+  const query = (document.getElementById('searchAllWrestlersAdmin').value || '').trim().toLowerCase();
+  const stateFilter = document.getElementById('filterWrestlersByState').value;
+  const teamFilter = document.getElementById('filterWrestlersByTeam').value;
+
+  let list = getEnrichedWrestlers();
+
+  if(stateFilter) list = list.filter(w=>w.stateId === stateFilter);
+  if(teamFilter) list = list.filter(w=>w.team_id === teamFilter);
+  if(query){
+    list = list.filter(w =>
+      w.first_name.toLowerCase().includes(query) ||
+      w.last_name.toLowerCase().includes(query) ||
+      (w.first_name_fr || '').toLowerCase().includes(query) ||
+      (w.last_name_fr || '').toLowerCase().includes(query)
+    );
+  }
+
+  list = list.slice().sort((a,b)=>a.weight-b.weight);
+
+  tbody.innerHTML = '';
+  document.getElementById('allWrestlersEmpty').style.display = list.length===0 ? '' : 'none';
+
+  list.forEach(w=>{
+    const age = calcAge(w.birth_day, w.birth_month, w.birth_year);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="col-regnum">${w.registration_number}</td>
+      <td>${escapeHtml(w.first_name)}</td>
+      <td>${escapeHtml(w.last_name)}</td>
+      <td>${escapeHtml(w.first_name_fr || '—')}</td>
+      <td>${escapeHtml(w.last_name_fr || '—')}</td>
+      <td class="col-weight">${w.weight} كغ</td>
+      <td>${formatDate(w.birth_day, w.birth_month, w.birth_year)}</td>
+      <td><span class="age-badge">${formatAge(age)}</span></td>
+      <td>${escapeHtml(w.teamName)}</td>
+      <td>${escapeHtml(w.stateName)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('btnDownloadAllWrestlers').addEventListener('click', ()=>{
+  const list = getEnrichedWrestlers();
+  if(list.length===0){ showToast('لا يوجد مصارعون لتحميلهم'); return; }
+
+  const sorted = list.slice().sort((a,b)=>a.weight-b.weight);
+
+  const header = ['رقم التسجيل','الاسم','اللقب','Prénom','Nom','الوزن (كغ)','تاريخ الميلاد','العمر','الفريق','الولاية'];
+  const rows = sorted.map((w)=>{
+    const age = calcAge(w.birth_day, w.birth_month, w.birth_year);
+    return [
+      w.registration_number,
+      w.first_name, w.last_name,
+      w.first_name_fr || '', w.last_name_fr || '',
+      w.weight,
+      formatDate(w.birth_day, w.birth_month, w.birth_year),
+      age ? `${age.years} سنة، ${age.months} شهر` : '',
+      w.teamName, w.stateName
+    ];
+  });
+
+  const sheetData = [header, ...rows];
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+  ws['!cols'] = [
+    { wch: 8 },   // الرقم
+    { wch: 18 },  // الاسم
+    { wch: 18 },  // اللقب
+    { wch: 16 },  // Prénom
+    { wch: 16 },  // Nom
+    { wch: 12 },  // الوزن
+    { wch: 14 },  // تاريخ الميلاد
+    { wch: 18 },  // العمر
+    { wch: 22 },  // الفريق
+    { wch: 18 }   // الولاية
+  ];
+  ws['!dir'] = 'rtl';
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "كل المصارعين");
+
+  XLSX.writeFile(wb, `قائمة-كل-المصارعين.xlsx`);
+  showToast('تم تحميل القائمة الكاملة');
+});
+
+/* =========================================================================
+   Requests (state/team add requests from visitors)
+   ========================================================================= */
+function renderRequests(){
+  const list = document.getElementById('requestList');
+  list.innerHTML = '';
+
+  if(REQUESTS.length === 0){
+    list.innerHTML = `<div class="empty-state"><h4>لا توجد طلبات حاليًا</h4><p>طلبات إضافة الولايات والفرق الجديدة ستظهر هنا.</p></div>`;
+    return;
+  }
+
+  REQUESTS.forEach(r=>{
+    const isDone = r.status === 'done';
+    const card = document.createElement('div');
+    card.className = 'request-card' + (isDone ? ' is-done' : '');
+    const dateStr = new Date(r.created_at).toLocaleDateString('ar-DZ', { year:'numeric', month:'long', day:'numeric' });
+    card.innerHTML = `
+      <div class="info">
+        <div class="names">
+          ${escapeHtml(r.state_name)} <span class="sep">/</span> ${escapeHtml(r.team_name)}
+          ${r.team_code ? `<span class="code-pill">${escapeHtml(r.team_code)}</span>` : ''}
+          <span class="status-pill ${isDone ? 'done' : 'pending'}">${isDone ? 'تمت المعالجة' : 'قيد الانتظار'}</span>
+        </div>
+        <div class="meta">${dateStr}</div>
+      </div>
+      <div class="actions">
+        ${!isDone ? `<button class="btn btn-gold btn-sm" data-mark-done="${r.id}">تمت المعالجة</button>` : `<button class="btn btn-ghost btn-sm" data-mark-pending="${r.id}">إعادة فتح</button>`}
+        <button class="btn btn-danger-outline btn-sm" data-del-request="${r.id}">حذف</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  list.querySelectorAll('[data-mark-done]').forEach(btn=>{
+    btn.addEventListener('click', ()=> updateRequestStatus(btn.dataset.markDone, 'done'));
+  });
+  list.querySelectorAll('[data-mark-pending]').forEach(btn=>{
+    btn.addEventListener('click', ()=> updateRequestStatus(btn.dataset.markPending, 'pending'));
+  });
+  list.querySelectorAll('[data-del-request]').forEach(btn=>{
+    btn.addEventListener('click', ()=> deleteRequest(btn.dataset.delRequest));
+  });
+}
+
+async function updateRequestStatus(id, status){
+  const { error } = await sb.from('requests').update({ status }).eq('id', id);
+  if(error){ showToast('تعذّر تحديث الطلب'); return; }
+  showToast(status === 'done' ? 'تم تعليم الطلب كمُعالَج' : 'تم إعادة فتح الطلب');
+  await loadAll();
+  renderRequests();
+}
+
+async function deleteRequest(id){
+  if(!confirm('حذف هذا الطلب؟')) return;
+  const { error } = await sb.from('requests').delete().eq('id', id);
+  if(error){ showToast('تعذّر حذف الطلب'); return; }
+  showToast('تم حذف الطلب');
+  await loadAll();
+  renderRequests();
+}
+
+/* =========================================================================
+   Modal helpers
+   ========================================================================= */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(btn=>{
+  btn.addEventListener('click', ()=> closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.modal-backdrop').forEach(backdrop=>{
+  backdrop.addEventListener('click', (e)=>{ if(e.target === backdrop) closeModal(backdrop.id); });
+});
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){ document.querySelectorAll('.modal-backdrop.open').forEach(m=>closeModal(m.id)); }
+});
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+checkAuth();
+</script>
+</body>
+</html>
